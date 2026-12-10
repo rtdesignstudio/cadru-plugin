@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "cadru": {
+      "type": "http",
+      "url": "https://cadru.photo/mcp/account"
+    }
+  }
+}

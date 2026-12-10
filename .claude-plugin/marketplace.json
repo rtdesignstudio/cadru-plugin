@@ -1,0 +1,15 @@
+{
+  "name": "cadru",
+  "description": "Cadru's plugin for Claude: carousels, photo albums, zines and covers from your photos.",
+  "owner": {
+    "name": "Cadru",
+    "url": "https://cadru.photo"
+  },
+  "plugins": [
+    {
+      "name": "cadru",
+      "source": "./",
+      "description": "Carousels, printed photo albums, zines and covers from your photos, made with Cadru."
+    }
+  ]
+}

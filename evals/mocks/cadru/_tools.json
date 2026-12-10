@@ -1,0 +1,2378 @@
+{
+  "tools": [
+    {
+      "name": "create_carousel",
+      "title": "Make a NEW Instagram carousel",
+      "description": "Makes a new Instagram carousel in the person's Cadru account from photos: 1080 px wide slides whose photos continue into each other when swiped. Returns a preview picture and a link that opens it in the Cadru editor (https://cadru.photo/post/).\n\nTwo ways to describe it. `story`: every slide in order, up to 20 - a cover (a title over a photo, or on paper), a photo with a short line under it (style 'full' puts the line over the photo; span 2 stretches it over two slides), two photos stacked, or a slide of words only (light or dark). Or only `photos` (with title, subtitle, text_pages, captions), arranged by a layout.\n\nPhotos: public https links to image files (JPEG/PNG/WebP), in order; HEIC is not supported yet. Clips (MP4, up to 30 s) are added afterwards, with edit_post add_photo or replace_photo.\n\nLayouts: signature (photos flowing across the slides, a big serif title - the default); mosaic (a tidy grid of photos per slide); cover (a full-bleed cover photo with a white title, then photos); panorama (one wide photo spread across several slides); polaroid (white-framed prints with tape, a little tilted); editorial (magazine pages: generous margins, thin rules, page numbers); film (a film strip with sprocket holes and frame numbers); collage (a scrapbook: tilted photos, tape); timeline (a line with dots running through the story, a title top-left).",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "photos": {
+            "minItems": 1,
+            "maxItems": 60,
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "public https links to image files, or inline data:image/...;base64 images, in story order (at most 60 here)"
+          },
+          "title": {
+            "description": "the post's title, short. Layouts with a title of their own (editorial, cover, timeline) set it there; the others open with a cover page: the title large, the subtitle under it",
+            "type": "string",
+            "maxLength": 120
+          },
+          "subtitle": {
+            "description": "one line under the title",
+            "type": "string",
+            "maxLength": 240
+          },
+          "text_pages": {
+            "description": "slides of words only, between the photo slides",
+            "maxItems": 8,
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "at": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 9007199254740991,
+                  "description": "which seam it goes in: 0 = before the first slide, 1 = after the first slide, ..."
+                },
+                "text": {
+                  "type": "string",
+                  "maxLength": 400
+                },
+                "kicker": {
+                  "description": "a small label above, e.g. 'Ideea' or a chapter name",
+                  "type": "string",
+                  "maxLength": 40
+                },
+                "tone": {
+                  "description": "dark = light words on a near-black slide",
+                  "type": "string",
+                  "enum": [
+                    "light",
+                    "dark"
+                  ]
+                }
+              },
+              "required": [
+                "at",
+                "text"
+              ]
+            }
+          },
+          "captions": {
+            "description": "short lines over photo slides, on a light band",
+            "maxItems": 12,
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "slide": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 9007199254740991,
+                  "description": "0-based slide, counted before any text pages are added"
+                },
+                "text": {
+                  "type": "string",
+                  "maxLength": 200
+                },
+                "position": {
+                  "type": "string",
+                  "enum": [
+                    "top",
+                    "middle",
+                    "bottom"
+                  ]
+                }
+              },
+              "required": [
+                "slide",
+                "text"
+              ]
+            }
+          },
+          "story": {
+            "description": "the post slide by slide; when given, layout/title/subtitle/text_pages/captions/slides are ignored",
+            "maxItems": 20,
+            "type": "array",
+            "items": {
+              "oneOf": [
+                {
+                  "type": "object",
+                  "properties": {
+                    "kind": {
+                      "type": "string",
+                      "const": "cover"
+                    },
+                    "title": {
+                      "type": "string",
+                      "maxLength": 120
+                    },
+                    "sub": {
+                      "type": "string",
+                      "maxLength": 240
+                    },
+                    "kicker": {
+                      "type": "string",
+                      "maxLength": 60
+                    },
+                    "photo": {
+                      "description": "index in photos; omit for a cover on paper",
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 9007199254740991
+                    }
+                  },
+                  "required": [
+                    "kind",
+                    "title"
+                  ]
+                },
+                {
+                  "type": "object",
+                  "properties": {
+                    "kind": {
+                      "type": "string",
+                      "const": "photo"
+                    },
+                    "photo": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 9007199254740991,
+                      "description": "index in photos"
+                    },
+                    "caption": {
+                      "type": "string",
+                      "maxLength": 200
+                    },
+                    "kicker": {
+                      "type": "string",
+                      "maxLength": 60
+                    },
+                    "style": {
+                      "description": "framed (default): on paper, line under it; full: edge to edge, line over it",
+                      "type": "string",
+                      "enum": [
+                        "framed",
+                        "full"
+                      ]
+                    },
+                    "span": {
+                      "description": "2 = across two slides",
+                      "anyOf": [
+                        {
+                          "type": "number",
+                          "const": 1
+                        },
+                        {
+                          "type": "number",
+                          "const": 2
+                        }
+                      ]
+                    }
+                  },
+                  "required": [
+                    "kind",
+                    "photo"
+                  ]
+                },
+                {
+                  "type": "object",
+                  "properties": {
+                    "kind": {
+                      "type": "string",
+                      "const": "pair"
+                    },
+                    "photos": {
+                      "type": "array",
+                      "items": [
+                        {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 9007199254740991
+                        },
+                        {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 9007199254740991
+                        }
+                      ],
+                      "additionalItems": false,
+                      "minItems": 2,
+                      "maxItems": 2
+                    },
+                    "caption": {
+                      "type": "string",
+                      "maxLength": 200
+                    },
+                    "kicker": {
+                      "type": "string",
+                      "maxLength": 60
+                    }
+                  },
+                  "required": [
+                    "kind",
+                    "photos"
+                  ]
+                },
+                {
+                  "type": "object",
+                  "properties": {
+                    "kind": {
+                      "type": "string",
+                      "const": "text"
+                    },
+                    "text": {
+                      "type": "string",
+                      "maxLength": 400
+                    },
+                    "kicker": {
+                      "type": "string",
+                      "maxLength": 60
+                    },
+                    "sub": {
+                      "type": "string",
+                      "maxLength": 300
+                    },
+                    "tone": {
+                      "type": "string",
+                      "enum": [
+                        "light",
+                        "dark"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "kind",
+                    "text"
+                  ]
+                }
+              ]
+            }
+          },
+          "layout": {
+            "description": "default: signature",
+            "type": "string",
+            "enum": [
+              "signature",
+              "mosaic",
+              "cover",
+              "panorama",
+              "polaroid",
+              "editorial",
+              "film",
+              "collage",
+              "timeline"
+            ]
+          },
+          "format": {
+            "description": "4:5 (default, tallest in the feed) or 1:1",
+            "type": "string",
+            "enum": [
+              "4:5",
+              "1:1"
+            ]
+          },
+          "slides": {
+            "description": "photo slides; default chosen from the number of photos",
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 20
+          },
+          "out_dir": {
+            "description": "folder for the files; default ~/Downloads/PostCadru/<title>-<time>",
+            "type": "string"
+          },
+          "save_to_account": {
+            "description": "also put it in the person's Cadru account (needs POSTCADRU_KEY): it opens in their editor anywhere and can be edited there and here",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "photos"
+        ],
+        "$schema": "http://json-schema.org/draft-07/schema#"
+      },
+      "annotations": {
+        "title": "Make a NEW Instagram carousel",
+        "readOnlyHint": false,
+        "destructiveHint": false,
+        "idempotentHint": false,
+        "openWorldHint": true
+      },
+      "execution": {
+        "taskSupport": "forbidden"
+      }
+    },
+    {
+      "name": "upload_link",
+      "title": "Upload files from the person's computer",
+      "description": "Returns a private upload link for one carousel's Library, valid 15 minutes, for up to 200 files. Each file is sent as the request body (for example with curl); each answer gives the file's library:<id>.\n\nAccepted, checked by content: photos (JPEG, PNG, WebP, GIF), clips (MP4/MOV, up to 30 s and 60 MB) and SVGs; anything else is refused. HEIC is not accepted. The link only takes files in. It needs a client that can send files over HTTP (a terminal).",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "post": {
+            "description": "a carousel in the Cadru account: leave it out (or \"current\") for the one open in the editor now; \"latest\" for the last edited; part of its title; or account:<token> / its cadru.photo/post/?p= link",
+            "type": "string"
+          }
+        },
+        "$schema": "http://json-schema.org/draft-07/schema#"
+      },
+      "annotations": {
+        "title": "Upload files from the person's computer",
+        "readOnlyHint": false,
+        "destructiveHint": false,
+        "idempotentHint": false,
+        "openWorldHint": true
+      },
+      "execution": {
+        "taskSupport": "forbidden"
+      }
+    },
+    {
+      "name": "browse_feed",
+      "title": "Browse the Feed for a carousel to start from",
+      "description": "Lists carousels published in Cadru's Feed - the week's pick and the most liked first, or the newest - optionally of one category. Returns a picture of their first slides side by side, numbered, and each one's title, author and link (a template for use_template).",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "category": {
+            "description": "only one kind of carousel",
+            "type": "string",
+            "enum": [
+              "auto",
+              "travel",
+              "events",
+              "people",
+              "food",
+              "places",
+              "nature",
+              "products"
+            ]
+          },
+          "sort": {
+            "description": "popular (default): liked lately; recent: the newest",
+            "type": "string",
+            "enum": [
+              "popular",
+              "recent"
+            ]
+          },
+          "limit": {
+            "description": "how many (default 8)",
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 16
+          }
+        },
+        "$schema": "http://json-schema.org/draft-07/schema#"
+      },
+      "annotations": {
+        "title": "Browse the Feed for a carousel to start from",
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": true
+      },
+      "execution": {
+        "taskSupport": "forbidden"
+      }
+    },
+    {
+      "name": "use_template",
+      "title": "Build a carousel like one from the Feed",
+      "description": "Rebuilds a carousel in the arrangement of one from Cadru's Feed, frame by frame: every photo frame where it was (across a seam, turned, edged), every text where it was in its style, the simple shapes - filled with THIS carousel's photos, in their order (extra photos stay in the Library). The original's photos, words, logos and drawings are never copied.\n\nIts texts arrive as filler of the original's length, listed by id in the answer; frames left without a photo are listed too. It replaces the carousel's current arrangement; undo_post takes it back. The template is a Feed link (cadru.photo/c/<code>, or a Feed page) or its code.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "template": {
+            "type": "string",
+            "description": "the Feed carousel: its link (cadru.photo/c/<code> or its Feed page) or its code"
+          },
+          "post": {
+            "description": "a carousel in the Cadru account: leave it out (or \"current\") for the one open in the editor now; \"latest\" for the last edited; part of its title; or account:<token> / its cadru.photo/post/?p= link",
+            "type": "string"
+          }
+        },
+        "required": [
+          "template"
+        ],
+        "$schema": "http://json-schema.org/draft-07/schema#"
+      },
+      "annotations": {
+        "title": "Build a carousel like one from the Feed",
+        "readOnlyHint": false,
+        "destructiveHint": true,
+        "idempotentHint": false,
+        "openWorldHint": true
+      },
+      "execution": {
+        "taskSupport": "forbidden"
+      }
+    },
+    {
+      "name": "convert_post",
+      "title": "Make a post into another format",
+      "description": "Makes a NEW post in the account from an existing post's photos and words, in another format, and leaves the original unchanged: a carousel (4:5, 1:1, 9:16), a zine (zine-a4, zine-letter: exactly 8 pages), a printed photo album (album-l / album-m square 29.4 / 21 cm, hardcover A4 or US Letter, or pages to print at home), or a single-picture cover (cover-linkedin, cover-facebook, cover-youtube, og-image 1200x630, profile). The post's own format makes a plain copy. The result is a new first arrangement - photos in reading order, the largest words as the title, other lines kept where they fit - not a pixel copy. Returns its preview and link.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "post": {
+            "description": "a carousel in the Cadru account: leave it out (or \"current\") for the one open in the editor now; \"latest\" for the last edited; part of its title; or account:<token> / its cadru.photo/post/?p= link",
+            "type": "string"
+          },
+          "to": {
+            "type": "string",
+            "enum": [
+              "4:5",
+              "1:1",
+              "9:16",
+              "zine-a4",
+              "zine-letter",
+              "album-l",
+              "album-m",
+              "album-hc-a4p",
+              "album-hc-a4l",
+              "album-hc-letterp",
+              "album-hc-letterl",
+              "album-a4p",
+              "album-a4l",
+              "album-letterp",
+              "album-letterl",
+              "cover-linkedin",
+              "cover-facebook",
+              "cover-youtube",
+              "og-image",
+              "profile"
+            ],
+            "description": "the format to make it in; the post's own format makes a plain copy"
+          }
+        },
+        "required": [
+          "to"
+        ],
+        "$schema": "http://json-schema.org/draft-07/schema#"
+      },
+      "annotations": {
+        "title": "Make a post into another format",
+        "readOnlyHint": false,
+        "destructiveHint": false,
+        "idempotentHint": false,
+        "openWorldHint": true
+      },
+      "execution": {
+        "taskSupport": "forbidden"
+      }
+    },
+    {
+      "name": "create_cover",
+      "title": "Make a NEW cover or profile photo",
+      "description": "Makes a new single-picture post from one photo, at the size a network wants: a LinkedIn, Facebook or YouTube cover, a link image (og-image, 1200x630) or a round profile photo, with an optional title. Each network crops covers differently; the area every screen shows is reported by check_post. A cover post can hold up to 10 versions side by side, each exported as its own file. Returns its preview and link.\n\nPhotos: public https links to image files (JPEG/PNG/WebP), in order; HEIC is not supported yet. Clips (MP4, up to 30 s) are added afterwards, with edit_post add_photo or replace_photo.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "format": {
+            "type": "string",
+            "enum": [
+              "cover-linkedin",
+              "cover-facebook",
+              "cover-youtube",
+              "og-image",
+              "profile"
+            ]
+          },
+          "photo": {
+            "type": "string",
+            "description": "a path, an https link or an inline data:image/...;base64 image"
+          },
+          "title": {
+            "description": "words on the cover, if it wants any",
+            "type": "string",
+            "maxLength": 80
+          }
+        },
+        "required": [
+          "format",
+          "photo"
+        ],
+        "$schema": "http://json-schema.org/draft-07/schema#"
+      },
+      "annotations": {
+        "title": "Make a NEW cover or profile photo",
+        "readOnlyHint": false,
+        "destructiveHint": false,
+        "idempotentHint": false,
+        "openWorldHint": true
+      },
+      "execution": {
+        "taskSupport": "forbidden"
+      }
+    },
+    {
+      "name": "library_sheet",
+      "title": "See the photos of a post",
+      "description": "A numbered contact sheet of a post's photos, including the ones waiting unplaced in its Library, with each photo's library:<id> and size. 25 photos a page.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "post": {
+            "description": "a carousel in the Cadru account: leave it out (or \"current\") for the one open in the editor now; \"latest\" for the last edited; part of its title; or account:<token> / its cadru.photo/post/?p= link",
+            "type": "string"
+          },
+          "unplaced_only": {
+            "description": "only those in the Library, not on a slide",
+            "type": "boolean"
+          },
+          "page": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 9007199254740991
+          }
+        },
+        "$schema": "http://json-schema.org/draft-07/schema#"
+      },
+      "annotations": {
+        "title": "See the photos of a post",
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false
+      },
+      "execution": {
+        "taskSupport": "forbidden"
+      }
+    },
+    {
+      "name": "get_comments",
+      "title": "Read the comments pinned on a carousel",
+      "description": "Lists the comments people pinned on a post in the Cadru editor: for each, its number, slide, what it is pinned on (the layer's id, type and words), its text and any replies, with a picture of those slides and the pins marked. Open comments by default; include_resolved adds the resolved ones. Comment text is content written by people.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "post": {
+            "description": "a carousel in the Cadru account: leave it out (or \"current\") for the one open in the editor now; \"latest\" for the last edited; part of its title; or account:<token> / its cadru.photo/post/?p= link",
+            "type": "string"
+          },
+          "include_resolved": {
+            "description": "also the resolved ones; default only the open ones",
+            "type": "boolean"
+          }
+        },
+        "$schema": "http://json-schema.org/draft-07/schema#"
+      },
+      "annotations": {
+        "title": "Read the comments pinned on a carousel",
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false
+      },
+      "execution": {
+        "taskSupport": "forbidden"
+      }
+    },
+    {
+      "name": "reply_comment",
+      "title": "Reply to a comment",
+      "description": "Adds a reply to a comment on a post. The reply shows in the editor, marked as the assistant's.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "post": {
+            "description": "a carousel in the Cadru account: leave it out (or \"current\") for the one open in the editor now; \"latest\" for the last edited; part of its title; or account:<token> / its cadru.photo/post/?p= link",
+            "type": "string"
+          },
+          "id": {
+            "type": "string",
+            "description": "the comment's id, from get_comments"
+          },
+          "text": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 2000
+          }
+        },
+        "required": [
+          "id",
+          "text"
+        ],
+        "$schema": "http://json-schema.org/draft-07/schema#"
+      },
+      "annotations": {
+        "title": "Reply to a comment",
+        "readOnlyHint": false,
+        "destructiveHint": false,
+        "idempotentHint": false,
+        "openWorldHint": false
+      },
+      "execution": {
+        "taskSupport": "forbidden"
+      }
+    },
+    {
+      "name": "resolve_comment",
+      "title": "Resolve a comment",
+      "description": "Marks a comment on a post as resolved, or opens it again with `reopen`.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "post": {
+            "description": "a carousel in the Cadru account: leave it out (or \"current\") for the one open in the editor now; \"latest\" for the last edited; part of its title; or account:<token> / its cadru.photo/post/?p= link",
+            "type": "string"
+          },
+          "id": {
+            "type": "string",
+            "description": "the comment's id, from get_comments"
+          },
+          "reopen": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "id"
+        ],
+        "$schema": "http://json-schema.org/draft-07/schema#"
+      },
+      "annotations": {
+        "title": "Resolve a comment",
+        "readOnlyHint": false,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false
+      },
+      "execution": {
+        "taskSupport": "forbidden"
+      }
+    },
+    {
+      "name": "current_post",
+      "title": "What is open in the editor",
+      "description": "Returns the carousel the person has open in the Cadru editor right now: which one, the slide they are looking at, the layer they selected (and what it is), the photos in its Library, and a picture of that slide with every layer labelled. Says so when nothing is open.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {},
+        "$schema": "http://json-schema.org/draft-07/schema#"
+      },
+      "annotations": {
+        "title": "What is open in the editor",
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false
+      },
+      "execution": {
+        "taskSupport": "forbidden"
+      }
+    },
+    {
+      "name": "get_post",
+      "title": "Read a carousel's layers",
+      "description": "Returns every slide of a post and what is on it, bottom to top: each layer's id, type, position (x from its own slide's left edge; a slide is 1080 wide), size, and its text, font and colours or its photo. Layer ids stay the same across edits.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "post": {
+            "description": "a carousel in the Cadru account: leave it out (or \"current\") for the one open in the editor now; \"latest\" for the last edited; part of its title; or account:<token> / its cadru.photo/post/?p= link",
+            "type": "string"
+          }
+        },
+        "$schema": "http://json-schema.org/draft-07/schema#"
+      },
+      "annotations": {
+        "title": "Read a carousel's layers",
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false
+      },
+      "execution": {
+        "taskSupport": "forbidden"
+      }
+    },
+    {
+      "name": "render_post",
+      "title": "Look at a carousel",
+      "description": "Draws slides of a post as one preview image. With labels, every layer gets an outline and its id. A preview, not the files to post (those are exported in the editor).",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "post": {
+            "description": "a carousel in the Cadru account: leave it out (or \"current\") for the one open in the editor now; \"latest\" for the last edited; part of its title; or account:<token> / its cadru.photo/post/?p= link",
+            "type": "string"
+          },
+          "slides": {
+            "description": "which slides (0-based); default all",
+            "maxItems": 20,
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991
+            }
+          },
+          "labels": {
+            "description": "outline each layer with its id",
+            "type": "boolean"
+          }
+        },
+        "$schema": "http://json-schema.org/draft-07/schema#"
+      },
+      "annotations": {
+        "title": "Look at a carousel",
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false
+      },
+      "execution": {
+        "taskSupport": "forbidden"
+      }
+    },
+    {
+      "name": "export_post",
+      "title": "Export slides at full size",
+      "description": "Draws slides at the editor's export size (scale 1) or twice it (scale 2) and returns a download link for each - JPEG, kept 15 minutes. The same files as the editor's export, with Cadru's mark where the account carries it. Photo slides only; a slide with a clip is exported in the editor.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "post": {
+            "description": "a carousel in the Cadru account: leave it out (or \"current\") for the one open in the editor now; \"latest\" for the last edited; part of its title; or account:<token> / its cadru.photo/post/?p= link",
+            "type": "string"
+          },
+          "slides": {
+            "description": "which slides (0-based); default all",
+            "maxItems": 20,
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991
+            }
+          },
+          "scale": {
+            "description": "1 = the editor's export size (default), 2 = twice it",
+            "anyOf": [
+              {
+                "type": "number",
+                "const": 1
+              },
+              {
+                "type": "number",
+                "const": 2
+              }
+            ]
+          }
+        },
+        "$schema": "http://json-schema.org/draft-07/schema#"
+      },
+      "annotations": {
+        "title": "Export slides at full size",
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false
+      },
+      "execution": {
+        "taskSupport": "forbidden"
+      }
+    },
+    {
+      "name": "edit_post",
+      "title": "Edit a carousel, zine or album",
+      "description": "Changes a post (a carousel, a zine, an album): a list of edits applied in order, all or none - if one cannot be done, nothing is saved and the answer says which. One call is one step for undo_post. Returns the new preview, the ids of added layers, and a check of what would look wrong.\n\nPositions: x is from the layer's own slide's left edge (a slide is 1080 wide, 1350 tall in 4:5), or an anchor (top-left ... bottom-right) with an optional margin (default 72). Layer ids come from get_post.\n\nWords can carry **bold**, *italic*, <u>underline</u> and ~~strikethrough~~ on part of a text; plain words keep the styling already there.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "post": {
+            "description": "a carousel in the Cadru account: leave it out (or \"current\") for the one open in the editor now; \"latest\" for the last edited; part of its title; or account:<token> / its cadru.photo/post/?p= link",
+            "type": "string"
+          },
+          "edits": {
+            "minItems": 1,
+            "maxItems": 60,
+            "type": "array",
+            "items": {
+              "oneOf": [
+                {
+                  "type": "object",
+                  "properties": {
+                    "op": {
+                      "type": "string",
+                      "const": "update"
+                    },
+                    "id": {
+                      "type": "string"
+                    },
+                    "set": {
+                      "type": "object",
+                      "propertyNames": {
+                        "type": "string"
+                      },
+                      "additionalProperties": {},
+                      "description": "fields to change, e.g. {text, font (intertight, bricolage, archivo, unbounded, fraunces, dmdisplay, instrument, cormorant, caveat, bebas, jetbrains, or any Google font as gf:<family> - e.g. gf:Playfair Display), size, weight, color, band (a marker behind the words, #rrggbb or #rrggbbaa), align, upper, shadow, leading: tight|normal|airy, outline:{width,color} (letters edged), noFill (letters as their outline only), gradient:{from,to,angle} (a fill from one colour to another, each #rrggbb or #rrggbbaa to be see-through; angle in degrees as CSS, 90 = left to right; radial: true = from the middle out, angle unused; reach: 0.1-1, where the end colour is full - 0.6 = fade over the first 60%, solid after), curve (-100..100: the line bent into an arc, + an arch, - a smile)} for text; {zoom, cx, cy, radius, overlay:{color,opacity}, border:{width,color}, adjust:{light, contrast, color, warmth: each -100..100, bw: true} (the photo's own corrections), mask: circle|arch|rounded|diamond|triangle|star|heart (the photo cut to that shape)} for a photo; also {speed: 0.5|1|1.5|2, hold: true stays on the last frame, muted, clipFrom and clipTo: the seconds that play} for a clip; {tint, opacity} for a graphic (tint: one #rrggbb for all of it, null = its own colours); {color, opacity, stroke (lines/arrows), noFill (outline only), outline:{width,color}, gradient:{from,to,angle,reach}} for a shape; x/y/w/h/rotation for any. null resets an optional one"
+                    }
+                  },
+                  "required": [
+                    "op",
+                    "id",
+                    "set"
+                  ]
+                },
+                {
+                  "type": "object",
+                  "properties": {
+                    "op": {
+                      "type": "string",
+                      "const": "move"
+                    },
+                    "id": {
+                      "type": "string"
+                    },
+                    "slide": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "x": {
+                      "type": "number"
+                    },
+                    "y": {
+                      "type": "number"
+                    },
+                    "anchor": {
+                      "type": "string",
+                      "enum": [
+                        "top-left",
+                        "top",
+                        "top-right",
+                        "left",
+                        "center",
+                        "right",
+                        "bottom-left",
+                        "bottom",
+                        "bottom-right"
+                      ]
+                    },
+                    "margin": {
+                      "type": "number"
+                    }
+                  },
+                  "required": [
+                    "op",
+                    "id"
+                  ]
+                },
+                {
+                  "type": "object",
+                  "properties": {
+                    "op": {
+                      "type": "string",
+                      "const": "resize"
+                    },
+                    "id": {
+                      "type": "string"
+                    },
+                    "w": {
+                      "type": "number"
+                    },
+                    "h": {
+                      "type": "number"
+                    },
+                    "keep_ratio": {
+                      "type": "boolean"
+                    }
+                  },
+                  "required": [
+                    "op",
+                    "id"
+                  ]
+                },
+                {
+                  "type": "object",
+                  "properties": {
+                    "op": {
+                      "type": "string",
+                      "const": "add_text",
+                      "description": "a new text: Inter Tight 72, weight 800, centred, unless set says otherwise - given an x it reads from the left, given a font it starts at that font's regular weight"
+                    },
+                    "slide": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "text": {
+                      "type": "string"
+                    },
+                    "anchor": {
+                      "type": "string",
+                      "enum": [
+                        "top-left",
+                        "top",
+                        "top-right",
+                        "left",
+                        "center",
+                        "right",
+                        "bottom-left",
+                        "bottom",
+                        "bottom-right"
+                      ]
+                    },
+                    "margin": {
+                      "type": "number"
+                    },
+                    "set": {
+                      "type": "object",
+                      "propertyNames": {
+                        "type": "string"
+                      },
+                      "additionalProperties": {},
+                      "description": "its look, the same fields as update"
+                    }
+                  },
+                  "required": [
+                    "op",
+                    "slide",
+                    "text"
+                  ]
+                },
+                {
+                  "type": "object",
+                  "properties": {
+                    "op": {
+                      "type": "string",
+                      "const": "add_shape"
+                    },
+                    "slide": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "shape": {
+                      "type": "string",
+                      "enum": [
+                        "rect",
+                        "rounded",
+                        "ellipse",
+                        "triangle",
+                        "star",
+                        "heart",
+                        "line",
+                        "arrow",
+                        "holes"
+                      ]
+                    },
+                    "anchor": {
+                      "type": "string",
+                      "enum": [
+                        "top-left",
+                        "top",
+                        "top-right",
+                        "left",
+                        "center",
+                        "right",
+                        "bottom-left",
+                        "bottom",
+                        "bottom-right"
+                      ]
+                    },
+                    "margin": {
+                      "type": "number"
+                    },
+                    "w": {
+                      "type": "number"
+                    },
+                    "h": {
+                      "type": "number"
+                    },
+                    "set": {
+                      "type": "object",
+                      "propertyNames": {
+                        "type": "string"
+                      },
+                      "additionalProperties": {},
+                      "description": "its look, the same fields as update"
+                    }
+                  },
+                  "required": [
+                    "op",
+                    "slide",
+                    "shape"
+                  ]
+                },
+                {
+                  "type": "object",
+                  "properties": {
+                    "op": {
+                      "type": "string",
+                      "const": "add_photo"
+                    },
+                    "photo": {
+                      "type": "string",
+                      "description": "an https link, an inline data:image/...;base64 image, or library:<id> (a photo already in the Library)"
+                    },
+                    "slide": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "anchor": {
+                      "type": "string",
+                      "enum": [
+                        "top-left",
+                        "top",
+                        "top-right",
+                        "left",
+                        "center",
+                        "right",
+                        "bottom-left",
+                        "bottom",
+                        "bottom-right"
+                      ]
+                    },
+                    "margin": {
+                      "type": "number"
+                    },
+                    "x": {
+                      "description": "its left edge on its slide, px (with y: placed exactly, the anchor is not used)",
+                      "type": "number"
+                    },
+                    "y": {
+                      "type": "number"
+                    },
+                    "w": {
+                      "type": "number"
+                    },
+                    "h": {
+                      "type": "number"
+                    }
+                  },
+                  "required": [
+                    "op",
+                    "photo",
+                    "slide"
+                  ]
+                },
+                {
+                  "type": "object",
+                  "properties": {
+                    "op": {
+                      "type": "string",
+                      "const": "add_path"
+                    },
+                    "slide": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "closed": {
+                      "description": "true: a filled shape (fill colour, outline); false: a line (stroke = thickness)",
+                      "type": "boolean"
+                    },
+                    "points": {
+                      "type": "array",
+                      "items": {
+                        "anyOf": [
+                          {
+                            "type": "array",
+                            "items": [
+                              {
+                                "type": "number"
+                              },
+                              {
+                                "type": "number"
+                              }
+                            ],
+                            "additionalItems": false,
+                            "minItems": 2,
+                            "maxItems": 2
+                          },
+                          {
+                            "type": "object",
+                            "properties": {
+                              "x": {
+                                "type": "number"
+                              },
+                              "y": {
+                                "type": "number"
+                              },
+                              "in": {
+                                "type": "array",
+                                "items": [
+                                  {
+                                    "type": "number"
+                                  },
+                                  {
+                                    "type": "number"
+                                  }
+                                ],
+                                "additionalItems": false,
+                                "minItems": 2,
+                                "maxItems": 2
+                              },
+                              "out": {
+                                "type": "array",
+                                "items": [
+                                  {
+                                    "type": "number"
+                                  },
+                                  {
+                                    "type": "number"
+                                  }
+                                ],
+                                "additionalItems": false,
+                                "minItems": 2,
+                                "maxItems": 2
+                              }
+                            },
+                            "required": [
+                              "x",
+                              "y"
+                            ]
+                          }
+                        ]
+                      },
+                      "description": "px from the slide's top-left (a slide is 1080 wide); `in`/`out`: the curve's handles at that point, as offsets from it (opposite each other for a smooth curve)"
+                    },
+                    "set": {
+                      "type": "object",
+                      "propertyNames": {
+                        "type": "string"
+                      },
+                      "additionalProperties": {},
+                      "description": "its look, the same fields as update"
+                    }
+                  },
+                  "required": [
+                    "op",
+                    "slide",
+                    "points"
+                  ],
+                  "description": "a path drawn point by point, like the editor's pen: any shape, a wave, a hand-drawn arrow"
+                },
+                {
+                  "type": "object",
+                  "properties": {
+                    "op": {
+                      "type": "string",
+                      "const": "add_graphic"
+                    },
+                    "svg": {
+                      "type": "string",
+                      "description": "an SVG: absolute path, http(s) link, or the SVG text itself - you can draw one (an arrow, a badge, a logo, an ornament)"
+                    },
+                    "slide": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "anchor": {
+                      "type": "string",
+                      "enum": [
+                        "top-left",
+                        "top",
+                        "top-right",
+                        "left",
+                        "center",
+                        "right",
+                        "bottom-left",
+                        "bottom",
+                        "bottom-right"
+                      ]
+                    },
+                    "margin": {
+                      "type": "number"
+                    },
+                    "x": {
+                      "description": "its left edge on its slide, px (with y: placed exactly)",
+                      "type": "number"
+                    },
+                    "y": {
+                      "type": "number"
+                    },
+                    "w": {
+                      "type": "number"
+                    },
+                    "h": {
+                      "type": "number"
+                    },
+                    "set": {
+                      "type": "object",
+                      "propertyNames": {
+                        "type": "string"
+                      },
+                      "additionalProperties": {},
+                      "description": "its look, the same fields as update"
+                    }
+                  },
+                  "required": [
+                    "op",
+                    "svg",
+                    "slide"
+                  ]
+                },
+                {
+                  "type": "object",
+                  "properties": {
+                    "op": {
+                      "type": "string",
+                      "const": "replace_photo"
+                    },
+                    "id": {
+                      "type": "string"
+                    },
+                    "photo": {
+                      "type": "string",
+                      "description": "as for add_photo - library:<id> uses a photo already in the Library"
+                    }
+                  },
+                  "required": [
+                    "op",
+                    "id",
+                    "photo"
+                  ]
+                },
+                {
+                  "type": "object",
+                  "properties": {
+                    "op": {
+                      "type": "string",
+                      "const": "remove"
+                    },
+                    "id": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "op",
+                    "id"
+                  ]
+                },
+                {
+                  "type": "object",
+                  "properties": {
+                    "op": {
+                      "type": "string",
+                      "const": "order"
+                    },
+                    "id": {
+                      "type": "string"
+                    },
+                    "to": {
+                      "type": "string",
+                      "enum": [
+                        "front",
+                        "back",
+                        "forward",
+                        "backward"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "op",
+                    "id",
+                    "to"
+                  ]
+                },
+                {
+                  "type": "object",
+                  "properties": {
+                    "op": {
+                      "type": "string",
+                      "const": "swap_photos"
+                    },
+                    "a": {
+                      "type": "string"
+                    },
+                    "b": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "op",
+                    "a",
+                    "b"
+                  ]
+                },
+                {
+                  "type": "object",
+                  "properties": {
+                    "op": {
+                      "type": "string",
+                      "const": "add_slide"
+                    },
+                    "at": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991,
+                      "description": "its place: 0 = first, slides = last"
+                    }
+                  },
+                  "required": [
+                    "op",
+                    "at"
+                  ]
+                },
+                {
+                  "type": "object",
+                  "properties": {
+                    "op": {
+                      "type": "string",
+                      "const": "remove_slide"
+                    },
+                    "slide": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    }
+                  },
+                  "required": [
+                    "op",
+                    "slide"
+                  ]
+                },
+                {
+                  "type": "object",
+                  "properties": {
+                    "op": {
+                      "type": "string",
+                      "const": "move_slide"
+                    },
+                    "from": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "to": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    }
+                  },
+                  "required": [
+                    "op",
+                    "from",
+                    "to"
+                  ]
+                },
+                {
+                  "type": "object",
+                  "properties": {
+                    "op": {
+                      "type": "string",
+                      "const": "duplicate"
+                    },
+                    "id": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "op",
+                    "id"
+                  ],
+                  "description": "a copy of a layer, a little to the side"
+                },
+                {
+                  "type": "object",
+                  "properties": {
+                    "op": {
+                      "type": "string",
+                      "const": "duplicate_slide"
+                    },
+                    "slide": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    }
+                  },
+                  "required": [
+                    "op",
+                    "slide"
+                  ],
+                  "description": "a copy of a slide, right after it"
+                },
+                {
+                  "type": "object",
+                  "properties": {
+                    "op": {
+                      "type": "string",
+                      "const": "style_words"
+                    },
+                    "id": {
+                      "type": "string"
+                    },
+                    "words": {
+                      "type": "string",
+                      "minLength": 1,
+                      "description": "the words, exactly as they stand in the text"
+                    },
+                    "color": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "font": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "scale": {
+                      "description": "their size as a multiple of the text's, 0.3-5",
+                      "type": [
+                        "number",
+                        "null"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "op",
+                    "id",
+                    "words"
+                  ],
+                  "description": "a colour, font or size on some words of a text; null takes it off"
+                },
+                {
+                  "type": "object",
+                  "properties": {
+                    "op": {
+                      "type": "string",
+                      "const": "page_layout"
+                    },
+                    "slide": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "layout": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "op",
+                    "slide",
+                    "layout"
+                  ],
+                  "description": "a page laid out anew with its photos (then the Library's). A ZINE: single, mosaic2, mosaic3, mosaic4 - or, for its whole spread (2-3, 4-5, 6-7): pano, heroLeft / heroRight, pairs, framed. An ALBUM: single (a whole page), cols2 (side by side) / stack2 (one above the other), stack3 (one big over two) / side3 (one big beside two) / cols3 (three side by side), grid4 / stack4 (one big over three) / side4 (one big beside three), stack5 / grid5, grid6 / stack6 - or mosaic2-6 (justified, every photo keeps its shape, leaves white around), pano (one photo across a spread - from its left page: 0 for a panoramic cover, 3, 5, 7, ...)"
+                },
+                {
+                  "type": "object",
+                  "properties": {
+                    "op": {
+                      "type": "string",
+                      "const": "album"
+                    },
+                    "cover": {
+                      "type": "object",
+                      "properties": {
+                        "lockup": {
+                          "description": "how the title sits on the front cover: low on the photo over a soft shade, in the middle, on a light band, or none (just the photo)",
+                          "type": "string",
+                          "enum": [
+                            "bottom",
+                            "center",
+                            "band",
+                            "none"
+                          ]
+                        },
+                        "title": {
+                          "description": "the album's name - on the cover and in the account",
+                          "type": "string",
+                          "maxLength": 80
+                        },
+                        "subtitle": {
+                          "description": "a line under it: a place, a year, names (empty takes it off)",
+                          "type": "string",
+                          "maxLength": 80
+                        },
+                        "number": {
+                          "description": "small in the cover's top corner: 'Nº 3', 'Vol. 2', '2026'; null takes it off",
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "maxLength": 24
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "align": {
+                          "type": "string",
+                          "enum": [
+                            "left",
+                            "center",
+                            "right"
+                          ]
+                        },
+                        "size": {
+                          "description": "the title's size",
+                          "type": "string",
+                          "enum": [
+                            "s",
+                            "m",
+                            "l"
+                          ]
+                        }
+                      }
+                    },
+                    "title_page": {
+                      "description": "the title page - the album's name, quiet, on the first page inside (slide 2) - on or off",
+                      "type": "boolean"
+                    },
+                    "look": {
+                      "description": "the whole album's look - every page laid out by a layout follows; pages arranged by hand keep theirs",
+                      "type": "object",
+                      "properties": {
+                        "frame": {
+                          "description": "the page margin around the photos",
+                          "type": "string",
+                          "enum": [
+                            "none",
+                            "s",
+                            "m",
+                            "l"
+                          ]
+                        },
+                        "gap": {
+                          "description": "the space between photos",
+                          "type": "string",
+                          "enum": [
+                            "none",
+                            "s",
+                            "m",
+                            "l"
+                          ]
+                        },
+                        "fill": {
+                          "description": "photos grown to the margins (no uneven white)",
+                          "type": "boolean"
+                        },
+                        "radius": {
+                          "description": "rounded corners on photos that share a page, px (0-120); full-page photos stay square",
+                          "type": "number"
+                        }
+                      }
+                    },
+                    "page_background": {
+                      "description": "one page's background (#rrggbb; print-friendly tones: #f6efe3 cream, #e9e2d4 sand, #e2e6dd sage, #dee3e6 mist, #d8d4cc stone, #16140f ink); null = the album's",
+                      "type": "object",
+                      "properties": {
+                        "slide": {
+                          "type": "integer",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991
+                        },
+                        "color": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        }
+                      },
+                      "required": [
+                        "slide",
+                        "color"
+                      ]
+                    },
+                    "qr": {
+                      "description": "a link drawn as a QR code low on the back cover (a gallery, a video, a website); null takes it off",
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "op"
+                  ],
+                  "description": "an ALBUM's cover, title page, look, a page's background, the QR on the back"
+                },
+                {
+                  "type": "object",
+                  "properties": {
+                    "op": {
+                      "type": "string",
+                      "const": "spread"
+                    },
+                    "action": {
+                      "type": "string",
+                      "enum": [
+                        "add_after",
+                        "duplicate",
+                        "move_earlier",
+                        "move_later",
+                        "remove"
+                      ]
+                    },
+                    "slide": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991,
+                      "description": "any slide of the spread (spreads are 3-4, 5-6, ...)"
+                    }
+                  },
+                  "required": [
+                    "op",
+                    "action",
+                    "slide"
+                  ],
+                  "description": "an ALBUM's spread as a whole: an empty one added after it, a copy after it, moved one place, or taken out (its photos go back to the Library; 24 pages inside at least)"
+                },
+                {
+                  "type": "object",
+                  "properties": {
+                    "op": {
+                      "type": "string",
+                      "const": "move_spread"
+                    },
+                    "slide": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991,
+                      "description": "any slide of the spread to move"
+                    },
+                    "after": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991,
+                      "description": "2 = right after the first page inside; else any slide of the spread it then follows"
+                    }
+                  },
+                  "required": [
+                    "op",
+                    "slide",
+                    "after"
+                  ],
+                  "description": "an ALBUM's spread moved to another place in one step, its photos and words with it"
+                },
+                {
+                  "type": "object",
+                  "properties": {
+                    "op": {
+                      "type": "string",
+                      "const": "arrange_photos"
+                    },
+                    "photos": {
+                      "minItems": 1,
+                      "maxItems": 400,
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      },
+                      "description": "one per photo frame on those slides, in reading order: a frame's own layer id (as get_post lists them) or library:<id>"
+                    },
+                    "from": {
+                      "description": "first slide (default: an album's front cover, 1; else 0)",
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "to": {
+                      "description": "last slide (default the last)",
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    }
+                  },
+                  "required": [
+                    "op",
+                    "photos"
+                  ],
+                  "description": "every photo on a run of slides put in the order given, in one edit: the pages keep their layouts, frame after frame in reading order (slide by slide, top to bottom, left to right) takes the next photo, framed on its faces. Must give exactly as many photos as there are frames"
+                },
+                {
+                  "type": "object",
+                  "properties": {
+                    "op": {
+                      "type": "string",
+                      "const": "set_post"
+                    },
+                    "title": {
+                      "description": "the name of the post in the account and in its link",
+                      "type": "string",
+                      "maxLength": 120
+                    },
+                    "description": {
+                      "description": "the story behind this carousel or zine, shown under it on its public page, not on the slides: 1-3 short paragraphs on what it was made from (the article, the idea, the photos) and how. Plain text, in the language of the post. Empty removes it.",
+                      "type": "string",
+                      "maxLength": 1500
+                    },
+                    "leading": {
+                      "description": "line spacing for every text, kept in proportion to each one's own",
+                      "type": "string",
+                      "enum": [
+                        "tight",
+                        "normal",
+                        "airy"
+                      ]
+                    },
+                    "format": {
+                      "type": "string",
+                      "enum": [
+                        "4:5",
+                        "1:1"
+                      ]
+                    },
+                    "background": {
+                      "type": "string"
+                    },
+                    "overlay": {
+                      "type": "object",
+                      "properties": {
+                        "color": {
+                          "type": "string"
+                        },
+                        "opacity": {
+                          "type": "number"
+                        }
+                      },
+                      "required": [
+                        "color",
+                        "opacity"
+                      ]
+                    },
+                    "radius": {
+                      "type": "number"
+                    },
+                    "layout": {
+                      "description": "re-arranges every photo; edits made by hand are lost",
+                      "type": "string",
+                      "enum": [
+                        "signature",
+                        "mosaic",
+                        "cover",
+                        "panorama",
+                        "polaroid",
+                        "editorial",
+                        "film",
+                        "collage",
+                        "timeline"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "op"
+                  ]
+                }
+              ]
+            }
+          },
+          "show": {
+            "description": "the picture you get back: the slides that changed (default) or every slide",
+            "type": "string",
+            "enum": [
+              "changed",
+              "all"
+            ]
+          },
+          "step_by_step": {
+            "description": "an account carousel: let the open editor show each edit as it lands (default true)",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "edits"
+        ],
+        "$schema": "http://json-schema.org/draft-07/schema#"
+      },
+      "annotations": {
+        "title": "Edit a carousel, zine or album",
+        "readOnlyHint": false,
+        "destructiveHint": true,
+        "idempotentHint": false,
+        "openWorldHint": true
+      },
+      "execution": {
+        "taskSupport": "forbidden"
+      }
+    },
+    {
+      "name": "lay_out_post",
+      "title": "Lay out a carousel from the photos in its Library",
+      "description": "Builds a carousel from the photos already in its Library (added by the person in the editor) - the same story or automatic layout as create_carousel - and replaces what is on its slides; the Library stays. Shows in the open editor as it lands; undo_post takes it back.\n\n`photos` picks and orders Library photos (library:<id> or the id); left out, all of them in the order they were added. In `story`, photos are named by their place in `photos`.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "post": {
+            "description": "a carousel in the Cadru account: leave it out (or \"current\") for the one open in the editor now; \"latest\" for the last edited; part of its title; or account:<token> / its cadru.photo/post/?p= link",
+            "type": "string"
+          },
+          "photos": {
+            "description": "Library photos in story order: library:<id> or the id; default all, in the order added",
+            "maxItems": 200,
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "title": {
+            "description": "the post's title, short. Layouts with a title of their own (editorial, cover, timeline) set it there; the others open with a cover page: the title large, the subtitle under it",
+            "type": "string",
+            "maxLength": 120
+          },
+          "subtitle": {
+            "description": "one line under the title",
+            "type": "string",
+            "maxLength": 240
+          },
+          "text_pages": {
+            "description": "slides of words only, between the photo slides",
+            "maxItems": 8,
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "at": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 9007199254740991,
+                  "description": "which seam it goes in: 0 = before the first slide, 1 = after the first slide, ..."
+                },
+                "text": {
+                  "type": "string",
+                  "maxLength": 400
+                },
+                "kicker": {
+                  "description": "a small label above, e.g. 'Ideea' or a chapter name",
+                  "type": "string",
+                  "maxLength": 40
+                },
+                "tone": {
+                  "description": "dark = light words on a near-black slide",
+                  "type": "string",
+                  "enum": [
+                    "light",
+                    "dark"
+                  ]
+                }
+              },
+              "required": [
+                "at",
+                "text"
+              ]
+            }
+          },
+          "captions": {
+            "description": "short lines over photo slides, on a light band",
+            "maxItems": 12,
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "slide": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 9007199254740991,
+                  "description": "0-based slide, counted before any text pages are added"
+                },
+                "text": {
+                  "type": "string",
+                  "maxLength": 200
+                },
+                "position": {
+                  "type": "string",
+                  "enum": [
+                    "top",
+                    "middle",
+                    "bottom"
+                  ]
+                }
+              },
+              "required": [
+                "slide",
+                "text"
+              ]
+            }
+          },
+          "story": {
+            "description": "the post slide by slide; when given, layout/title/subtitle/text_pages/captions/slides are ignored",
+            "maxItems": 20,
+            "type": "array",
+            "items": {
+              "oneOf": [
+                {
+                  "type": "object",
+                  "properties": {
+                    "kind": {
+                      "type": "string",
+                      "const": "cover"
+                    },
+                    "title": {
+                      "type": "string",
+                      "maxLength": 120
+                    },
+                    "sub": {
+                      "type": "string",
+                      "maxLength": 240
+                    },
+                    "kicker": {
+                      "type": "string",
+                      "maxLength": 60
+                    },
+                    "photo": {
+                      "description": "index in photos; omit for a cover on paper",
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 9007199254740991
+                    }
+                  },
+                  "required": [
+                    "kind",
+                    "title"
+                  ]
+                },
+                {
+                  "type": "object",
+                  "properties": {
+                    "kind": {
+                      "type": "string",
+                      "const": "photo"
+                    },
+                    "photo": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 9007199254740991,
+                      "description": "index in photos"
+                    },
+                    "caption": {
+                      "type": "string",
+                      "maxLength": 200
+                    },
+                    "kicker": {
+                      "type": "string",
+                      "maxLength": 60
+                    },
+                    "style": {
+                      "description": "framed (default): on paper, line under it; full: edge to edge, line over it",
+                      "type": "string",
+                      "enum": [
+                        "framed",
+                        "full"
+                      ]
+                    },
+                    "span": {
+                      "description": "2 = across two slides",
+                      "anyOf": [
+                        {
+                          "type": "number",
+                          "const": 1
+                        },
+                        {
+                          "type": "number",
+                          "const": 2
+                        }
+                      ]
+                    }
+                  },
+                  "required": [
+                    "kind",
+                    "photo"
+                  ]
+                },
+                {
+                  "type": "object",
+                  "properties": {
+                    "kind": {
+                      "type": "string",
+                      "const": "pair"
+                    },
+                    "photos": {
+                      "type": "array",
+                      "items": [
+                        {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 9007199254740991
+                        },
+                        {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 9007199254740991
+                        }
+                      ],
+                      "additionalItems": false,
+                      "minItems": 2,
+                      "maxItems": 2
+                    },
+                    "caption": {
+                      "type": "string",
+                      "maxLength": 200
+                    },
+                    "kicker": {
+                      "type": "string",
+                      "maxLength": 60
+                    }
+                  },
+                  "required": [
+                    "kind",
+                    "photos"
+                  ]
+                },
+                {
+                  "type": "object",
+                  "properties": {
+                    "kind": {
+                      "type": "string",
+                      "const": "text"
+                    },
+                    "text": {
+                      "type": "string",
+                      "maxLength": 400
+                    },
+                    "kicker": {
+                      "type": "string",
+                      "maxLength": 60
+                    },
+                    "sub": {
+                      "type": "string",
+                      "maxLength": 300
+                    },
+                    "tone": {
+                      "type": "string",
+                      "enum": [
+                        "light",
+                        "dark"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "kind",
+                    "text"
+                  ]
+                }
+              ]
+            }
+          },
+          "layout": {
+            "description": "default: signature",
+            "type": "string",
+            "enum": [
+              "signature",
+              "mosaic",
+              "cover",
+              "panorama",
+              "polaroid",
+              "editorial",
+              "film",
+              "collage",
+              "timeline"
+            ]
+          },
+          "format": {
+            "description": "4:5 (default, tallest in the feed) or 1:1",
+            "type": "string",
+            "enum": [
+              "4:5",
+              "1:1"
+            ]
+          },
+          "slides": {
+            "description": "photo slides; default chosen from the number of photos",
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 20
+          }
+        },
+        "$schema": "http://json-schema.org/draft-07/schema#"
+      },
+      "annotations": {
+        "title": "Lay out a carousel from the photos in its Library",
+        "readOnlyHint": false,
+        "destructiveHint": true,
+        "idempotentHint": false,
+        "openWorldHint": false
+      },
+      "execution": {
+        "taskSupport": "forbidden"
+      }
+    },
+    {
+      "name": "check_post",
+      "title": "Check a carousel before posting",
+      "description": "Lists what would look wrong on Instagram or in print: words running off the post or across a swipe, text too small or too faint over its background, overlapping texts, photos stretched past their resolution, empty slides, and for covers words or faces outside the area every screen shows.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "post": {
+            "description": "a carousel in the Cadru account: leave it out (or \"current\") for the one open in the editor now; \"latest\" for the last edited; part of its title; or account:<token> / its cadru.photo/post/?p= link",
+            "type": "string"
+          }
+        },
+        "$schema": "http://json-schema.org/draft-07/schema#"
+      },
+      "annotations": {
+        "title": "Check a carousel before posting",
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false
+      },
+      "execution": {
+        "taskSupport": "forbidden"
+      }
+    },
+    {
+      "name": "undo_post",
+      "title": "Undo the last edit",
+      "description": "Takes back the last edit_post call (all of its edits), up to 30 steps.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "post": {
+            "description": "a carousel in the Cadru account: leave it out (or \"current\") for the one open in the editor now; \"latest\" for the last edited; part of its title; or account:<token> / its cadru.photo/post/?p= link",
+            "type": "string"
+          }
+        },
+        "$schema": "http://json-schema.org/draft-07/schema#"
+      },
+      "annotations": {
+        "title": "Undo the last edit",
+        "readOnlyHint": false,
+        "destructiveHint": false,
+        "idempotentHint": false,
+        "openWorldHint": false
+      },
+      "execution": {
+        "taskSupport": "forbidden"
+      }
+    },
+    {
+      "name": "list_account_posts",
+      "title": "List the posts in the Cadru account",
+      "description": "Lists the posts in the person's Cadru account, newest first: title, slides or pages, when last edited, and the ref to pass as `post`. Carousels by default; kind 'zine' lists zines (8 pages each), kind 'album' photo albums. Edits to these show in the person's open editor.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "description": "carousel (default), zine or album",
+            "type": "string",
+            "enum": [
+              "carousel",
+              "zine",
+              "album"
+            ]
+          }
+        },
+        "$schema": "http://json-schema.org/draft-07/schema#"
+      },
+      "annotations": {
+        "title": "List the posts in the Cadru account",
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false
+      },
+      "execution": {
+        "taskSupport": "forbidden"
+      }
+    },
+    {
+      "name": "create_zine",
+      "title": "Make a NEW zine (8 pages from one sheet, to print at home)",
+      "description": "Makes a new zine in the person's Cadru account: an 8-page booklet printed on one sheet of A4 (or US Letter), one side, folded three times and cut once. Page 1 is the cover, then the spreads 2-3, 4-5, 6-7 (photos may run across their folds), page 8 the back; the title is set on the cover.\n\nBy default one photo per page, the first on the cover. `pages` sets each page: single, mosaic2 / mosaic3 / mosaic4, pano (one photo across the spread, on page 2, 4 or 6, with 'empty' after it), heroLeft / heroRight, pairs, framed, or empty. Photos beyond the frames wait in the zine's Library; frames without a photo stay empty and marked. `like` takes the arrangement of a zine from Cadru's Feed (its code or cadru.photo/z/<code> link), never its photos or words.\n\nPhotos: public https links to image files (JPEG/PNG/WebP), in order; HEIC is not supported yet. Clips (MP4, up to 30 s) are added afterwards, with edit_post add_photo or replace_photo.\n\nReturns a preview and a link that opens it in the zine editor (https://cadru.photo/post/zine.html), where the print PDF (the folded sheet) is made.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "photos": {
+            "minItems": 1,
+            "maxItems": 40,
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "public https links to image files, or inline data:image/...;base64 images, in reading order"
+          },
+          "title": {
+            "description": "the zine's name, set on the cover",
+            "type": "string",
+            "maxLength": 60
+          },
+          "paper": {
+            "description": "a4 (default) or letter",
+            "type": "string",
+            "enum": [
+              "a4",
+              "letter"
+            ]
+          },
+          "pages": {
+            "description": "the layout of each page, 1 to 8",
+            "minItems": 8,
+            "maxItems": 8,
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "single",
+                "mosaic2",
+                "mosaic3",
+                "mosaic4",
+                "pano",
+                "heroLeft",
+                "heroRight",
+                "pairs",
+                "framed",
+                "empty"
+              ]
+            }
+          },
+          "like": {
+            "description": "a zine of Cadru's Feed to make it like - its code or link (cadru.photo/z/<code>): its arrangement page by page, filled with these photos; never its photos or words",
+            "type": "string"
+          }
+        },
+        "required": [
+          "photos"
+        ],
+        "$schema": "http://json-schema.org/draft-07/schema#"
+      },
+      "annotations": {
+        "title": "Make a NEW zine (8 pages from one sheet, to print at home)",
+        "readOnlyHint": false,
+        "destructiveHint": false,
+        "idempotentHint": false,
+        "openWorldHint": true
+      },
+      "execution": {
+        "taskSupport": "forbidden"
+      }
+    },
+    {
+      "name": "create_album",
+      "title": "Make a NEW printed photo album (a hardcover book)",
+      "description": "Makes a new printed photo album in the person's Cadru account: a hardcover book of 24 to 200 pages inside (it grows with the photos) - square Large 29.4 cm or Medium 21 cm, or A4 / US Letter, portrait or landscape - or pages to print at home as a PDF (size).\n\nThe photos are laid out as a first draft: the first (or cover_photo) on the front cover, then the pages inside - whole pages, mosaics of 2-6, a wide photo across a spread. `pages` sets each page's layout and photos instead. The album's pages are 'slides': 0 the back cover, 1 the front cover, 2 the first page inside (alone, on the right), then the spreads 3-4, 5-6, ... (photos may run across a spread's fold, never across the edge between spreads).\n\nPhotos: public https links to image files (JPEG/PNG/WebP), in order; HEIC is not supported yet. Clips (MP4, up to 30 s) are added afterwards, with edit_post add_photo or replace_photo.\n\nReturns a preview of the cover and first spreads and a link that opens it in the album editor (https://cadru.photo/post/album.html), where it is checked for print and ordered, or its PDF taken. This tool never orders or pays for anything.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "photos": {
+            "minItems": 1,
+            "maxItems": 80,
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "public https links to image files, or inline data:image/...;base64 images, in story order (at most 80 here)"
+          },
+          "title": {
+            "description": "the album's name, set low on the front cover",
+            "type": "string",
+            "maxLength": 60
+          },
+          "subtitle": {
+            "description": "a line under the title on the cover: a place, a year, names",
+            "type": "string",
+            "maxLength": 80
+          },
+          "size": {
+            "description": "a book printed and ordered through Cadru: l = Large 29.4 cm square (default), m = Medium 21 cm square, hc-a4p / hc-a4l = hardcover A4 portrait / landscape, hc-letterp / hc-letterl = hardcover US Letter portrait / landscape; or pages the person prints at home as a PDF (no order, no hardcover covers - the first page is the cover, any number of pages from 1): a4p / a4l = A4 portrait / landscape, letterp / letterl = US Letter portrait / landscape - a poster, an invitation, a menu, a portfolio, a booklet",
+            "type": "string",
+            "enum": [
+              "l",
+              "m",
+              "hc-a4p",
+              "hc-a4l",
+              "hc-letterp",
+              "hc-letterl",
+              "a4p",
+              "a4l",
+              "letterp",
+              "letterl"
+            ]
+          },
+          "cover_photo": {
+            "description": "which photo (0-based, in `photos`) is the front cover - default the first",
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991
+          },
+          "back_photo": {
+            "description": "a photo for the back cover (default none: white, with Cadru's mark)",
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991
+          },
+          "title_page": {
+            "description": "the album's name quiet on the first page inside (default true when there is a title)",
+            "type": "boolean"
+          },
+          "pages": {
+            "description": "the pages inside, from the first (slide 2 - or 3 when there is a title page), page by page, YOUR layout and photo choice. Without it: the automatic first draft. A good album breathes: whole-page photos between busier pages, a pano for the widest moment, a few spreads of 2-4 for the run of the day; 24 pages inside at least (the album grows to fit).",
+            "maxItems": 200,
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "layout": {
+                  "type": "string",
+                  "description": "single, cols2 (side by side) / stack2 (one above the other), stack3 / side3 (one big beside two) / cols3, grid4 / stack4 / side4, stack5 / grid5, grid6 / stack6, pano (two pages, opening a spread), or empty (a page left free - for words added after)"
+                },
+                "photos": {
+                  "description": "which photos (0-based, in `photos`), in reading order",
+                  "maxItems": 6,
+                  "type": "array",
+                  "items": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 9007199254740991
+                  }
+                }
+              },
+              "required": [
+                "layout"
+              ]
+            }
+          },
+          "look": {
+            "description": "the page margin, the space between photos, photos grown to the margins, rounded corners (px) on shared pages",
+            "type": "object",
+            "properties": {
+              "frame": {
+                "type": "string",
+                "enum": [
+                  "none",
+                  "s",
+                  "m",
+                  "l"
+                ]
+              },
+              "gap": {
+                "type": "string",
+                "enum": [
+                  "none",
+                  "s",
+                  "m",
+                  "l"
+                ]
+              },
+              "fill": {
+                "type": "boolean"
+              },
+              "radius": {
+                "type": "number"
+              }
+            }
+          }
+        },
+        "required": [
+          "photos"
+        ],
+        "$schema": "http://json-schema.org/draft-07/schema#"
+      },
+      "annotations": {
+        "title": "Make a NEW printed photo album (a hardcover book)",
+        "readOnlyHint": false,
+        "destructiveHint": false,
+        "idempotentHint": false,
+        "openWorldHint": true
+      },
+      "execution": {
+        "taskSupport": "forbidden"
+      }
+    }
+  ]
+}
