@@ -1,6 +1,6 @@
 {
   "name": "cadru",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "description": "Make Instagram carousels, printed photo albums, zines and social covers from your photos with Cadru - the connector plus a skill that tells Claude how to use it well.",
   "author": {
     "name": "Cadru",
@@ -18,7 +18,6 @@
     "zine",
     "design"
   ],
-  "icon": ".claude-plugin/icon.png",
   "privacyPolicyUrl": "https://cadru.photo/privacy",
   "supportUrl": "https://github.com/rtdesignstudio/cadru-plugin/issues",
   "documentationUrl": "https://cadru.photo/ai",
