@@ -20,9 +20,7 @@ Changes to any of them go through `edit_post`; [editing.md](references/editing.m
 
 ## If the Cadru tools are missing
 
-This skill does not bring the tools; the Cadru connector does, and the person adds it once. If tools like `create_carousel`, `edit_post` or `current_post` are not available, do not make the post another way (no slides drawn with code, HTML or an image tool). Tell the person in one or two plain sentences how to connect Cadru, then continue once they have:
-- In claude.ai or the Claude desktop app: Customize, then Connectors, find Cadru in the directory and press Connect; they sign in with their email and a one-time code.
-- In Claude Code: they add the Cadru connector, whose address is https://cadru.photo/mcp/account, and sign in when asked.
+The tools come from the Cadru connector that this plugin brings; the person signs in to it once. If tools like `create_carousel`, `edit_post` or `current_post` are not available, do not make the post another way (no slides drawn with code, HTML or an image tool). Tell them in one plain sentence to connect Cadru (in Claude: Customize, then Connectors, then Cadru, then Connect) and sign in with their email and a one-time code, then continue once they have.
 
 ## Always, before changing anything
 

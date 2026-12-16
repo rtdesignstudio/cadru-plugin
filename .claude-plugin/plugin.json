@@ -1,7 +1,7 @@
 {
   "name": "cadru",
-  "version": "0.1.5",
-  "description": "Make Instagram carousels, printed photo albums, zines and social covers from your photos with Cadru - a skill that tells Claude how to use the Cadru connector well.",
+  "version": "0.1.6",
+  "description": "Make Instagram carousels, printed photo albums, zines and social covers from your photos with Cadru - the connector plus a skill that tells Claude how to use it well.",
   "author": {
     "name": "Cadru",
     "url": "https://cadru.photo"
