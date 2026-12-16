@@ -7,10 +7,6 @@ Make Instagram carousels, printed hardcover photo albums, 8-page zines and socia
 
 Everything Claude makes opens in the Cadru editor at https://cadru.photo, where you change anything, export the images, or order the printed album yourself.
 
-## Install
-
-Find Cadru in the Claude plugin directory and install it, then sign in to the Cadru connector with your Cadru account.
-
 ## Try
 
 - "Make a carousel from these photos of our trip to Lisbon"
