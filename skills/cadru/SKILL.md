@@ -22,13 +22,13 @@ Changes to any of them go through `edit_post`; [editing.md](references/editing.m
 
 This skill does not bring the tools; the Cadru connector does, and the person adds it once. If tools like `create_carousel`, `edit_post` or `current_post` are not available, do not make the post another way (no slides drawn with code, HTML or an image tool). Tell the person in one or two plain sentences how to connect Cadru, then continue once they have:
 - In claude.ai or the Claude desktop app: Customize, then Connectors, find Cadru in the directory and press Connect; they sign in with their email and a one-time code.
-- In Claude Code: add Cadru as a remote MCP server of type http at https://cadru.photo/mcp/account, then sign in when asked.
+- In Claude Code: they add the Cadru connector, whose address is https://cadru.photo/mcp/account, and sign in when asked.
 
 ## Always, before changing anything
 
 1. **Find the post they mean.** The person usually has one post open in the Cadru editor: that is the one they mean by "change it", "this text", "the photo on slide 3". Call `current_post` first: it names the open post, the slide they look at and the layer they selected. Edit THAT post with `edit_post` (`post` can be left out, it defaults to the open one). Edits show in their editor as you make them.
 2. **Change in place, never start over.** Use a `create_*` tool only when they ask for a NEW post, or for a second version to keep beside the first (then say it is a separate post in their account). A post open in the editor, made earlier in this conversation or worked on in the last hours is changed with `edit_post`, even to redo its layout, and the person keeps its link. If nothing is open, ask which one (`list_account_posts`, by title is fine).
-3. **Photos** can be public https links, inline `data:image/...;base64` images, or ones already in the post's Library (`library:<id>`, from `get_post` / `current_post`). Photos on the person's computer: if you can run commands, call `upload_link` and send only the files they named to it with curl, straight into the Library, never through the conversation. If you cannot, ask them to open https://cadru.photo/post/?new=1 (signed in), add the photos there and tell you when they are in; then `lay_out_post` builds it in the open editor as they watch. Before arranging many photos, `library_sheet` shows them numbered.
+3. **Photos** can be public https links, inline `data:image/...;base64` images, or ones already in the post's Library (`library:<id>`, from `get_post` / `current_post`). Photos on the person's computer: if you can send files over the web yourself, call `upload_link` and send only the files they named to the address it gives, straight into the Library, never through the conversation. If you cannot, ask them to open https://cadru.photo/post/?new=1 (signed in), add the photos there and tell you when they are in; then `lay_out_post` builds it in the open editor as they watch. Before arranging many photos, `library_sheet` shows them numbered.
 
 ## How to work with the person
 
