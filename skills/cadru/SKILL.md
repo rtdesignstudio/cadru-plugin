@@ -18,6 +18,12 @@ Cadru (cadru.photo) turns photos into four things, all edited in the same editor
 
 Changes to any of them go through `edit_post`; [editing.md](references/editing.md) has what it can do (text styles, photo corrections, masks, comments).
 
+## If the Cadru tools are missing
+
+This skill does not bring the tools; the Cadru connector does, and the person adds it once. If tools like `create_carousel`, `edit_post` or `current_post` are not available, do not make the post another way (no slides drawn with code, HTML or an image tool). Tell the person in one or two plain sentences how to connect Cadru, then continue once they have:
+- In claude.ai or the Claude desktop app: Customize, then Connectors, find Cadru in the directory and press Connect; they sign in with their email and a one-time code.
+- In Claude Code: add Cadru as a remote MCP server of type http at https://cadru.photo/mcp/account, then sign in when asked.
+
 ## Always, before changing anything
 
 1. **Find the post they mean.** The person usually has one post open in the Cadru editor: that is the one they mean by "change it", "this text", "the photo on slide 3". Call `current_post` first: it names the open post, the slide they look at and the layer they selected. Edit THAT post with `edit_post` (`post` can be left out, it defaults to the open one). Edits show in their editor as you make them.
